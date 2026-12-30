@@ -19,6 +19,8 @@
             --border: rgba(255, 107, 0, 0.2);
             --radius: 16px;
             --radius-sm: 12px;
+            --danger: #FF3D00;
+            --success: #00C853;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
         body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: var(--bg-primary); color: var(--text-primary); height: 100vh; overflow: hidden; }
@@ -35,12 +37,13 @@
         button { background: var(--accent); color: #000; font-weight: bold; border: none; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; }
         button:hover { box-shadow: 0 0 20px var(--accent-glow); transform: translateY(-1px); }
         button.secondary { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+        button.danger { background: var(--danger); color: #fff; }
 
         #app-screen { display: none; height: 100vh; grid-template-columns: 80px 320px 1fr; }
         .sidebar { background: var(--bg-secondary); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
         .nav-item { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; cursor: pointer; transition: 0.3s; color: var(--text-secondary); font-size: 20px; }
         .nav-item:hover, .nav-item.active { background: rgba(255, 107, 0, 0.15); color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); }
-        .user-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--accent); margin-top: auto; cursor: pointer; border: 2px solid var(--bg-primary); }
+        .user-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--accent); margin-top: auto; cursor: pointer; border: 2px solid var(--bg-primary); display: flex; align-items: center; justify-content: center; font-size: 20px; }
 
         .chat-list-panel { background: var(--bg-primary); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
         .search-bar { padding: 16px; border-bottom: 1px solid var(--border); }
@@ -70,9 +73,10 @@
         .message.outgoing { background: rgba(255, 107, 0, 0.15); border: 1px solid var(--accent); align-self: flex-end; border-bottom-right-radius: 4px; }
         .msg-reply { background: rgba(0,0,0,0.3); border-left: 2px solid var(--accent); padding: 4px 8px; margin-bottom: 6px; font-size: 12px; color: var(--text-secondary); border-radius: 4px; }
         .msg-content { font-size: 15px; line-height: 1.4; margin-bottom: 4px; }
-        .msg-content img { max-width: 100%; border-radius: 8px; margin-top: 8px; }
+        .msg-content img { max-width: 100%; border-radius: 8px; margin-top: 8px; cursor: pointer; }
         .msg-meta { display: flex; justify-content: flex-end; align-items: center; gap: 4px; font-size: 11px; color: var(--text-secondary); }
         .msg-status { color: var(--accent); }
+        .msg-sender { font-size: 11px; color: var(--accent); margin-bottom: 4px; font-weight: 600; }
 
         .input-area { padding: 16px; background: var(--bg-glass); backdrop-filter: blur(10px); border-top: 1px solid var(--border); display: flex; flex-direction: column; }
         .reply-preview { background: rgba(255, 107, 0, 0.1); border-left: 3px solid var(--accent); padding: 8px 12px; margin-bottom: 8px; border-radius: 4px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
@@ -92,6 +96,20 @@
         .call-btn { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; border: none; }
         .call-btn.accept { background: #00C853; color: #fff; box-shadow: 0 0 20px rgba(0, 200, 83, 0.4); }
         .call-btn.decline { background: #FF3D00; color: #fff; box-shadow: 0 0 20px rgba(255, 61, 0, 0.4); }
+
+        /* Admin Panel */
+        #admin-panel { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-primary); z-index: 999; overflow-y: auto; }
+        .admin-header { padding: 20px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+        .admin-header h2 { color: var(--accent); }
+        .admin-tabs { display: flex; gap: 8px; padding: 16px 20px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); }
+        .admin-tab { padding: 8px 16px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; color: var(--text-secondary); }
+        .admin-tab.active { background: var(--accent); color: #000; border-color: var(--accent); }
+        .admin-content { padding: 20px; }
+        .admin-table { width: 100%; border-collapse: collapse; }
+        .admin-table th, .admin-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border); }
+        .admin-table th { color: var(--accent); font-weight: 600; }
+        .admin-table tr:hover { background: rgba(255, 107, 0, 0.05); }
+        .admin-btn { padding: 6px 12px; font-size: 12px; margin: 0 4px; width: auto; }
 
         @media (max-width: 768px) {
             #app-screen { grid-template-columns: 1fr; }
@@ -122,9 +140,10 @@
 
     <div id="app-screen">
         <div class="sidebar">
-            <div class="nav-item active">💬</div>
+            <div class="nav-item active" onclick="App.UI.showChats()">💬</div>
+            <div class="nav-item" id="admin-nav-btn" style="display:none;" onclick="App.Admin.show()">👑</div>
             <div class="nav-item" onclick="App.UI.showSettings()">⚙️</div>
-            <div class="user-avatar" id="current-user-avatar" onclick="App.Auth.logout()" title="Выйти"></div>
+            <div class="user-avatar" id="current-user-avatar" onclick="App.Auth.logout()" title="Выйти">🚪</div>
         </div>
         <div class="chat-list-panel">
             <div class="search-bar"><input type="text" placeholder="Поиск чатов..." id="chat-search"></div>
@@ -177,18 +196,29 @@
         </div>
     </div>
 
-    <!-- ВЕСЬ JS ОБЕРНУТ В IIFE — переменные не конфликтуют -->
+    <!-- Admin Panel -->
+    <div id="admin-panel">
+        <div class="admin-header">
+            <h2>👑 Админ-панель</h2>
+            <button class="secondary" onclick="App.Admin.hide()" style="width:auto;margin:0;">Закрыть</button>
+        </div>
+        <div class="admin-tabs">
+            <div class="admin-tab active" onclick="App.Admin.showTab('users')">Пользователи</div>
+            <div class="admin-tab" onclick="App.Admin.showTab('chats')">Все чаты</div>
+            <div class="admin-tab" onclick="App.Admin.showTab('messages')">Все сообщения</div>
+        </div>
+        <div class="admin-content" id="admin-content"></div>
+    </div>
+
     <script>
     (function() {
         'use strict';
 
-        // ===== КОНФИГУРАЦИЯ =====
         const CONFIG = {
             SUPABASE_URL: 'https://mrvioauwvgyuuzzayegb.supabase.co',
             SUPABASE_ANON_KEY: 'sb_publishable_bLwhJVF5O6YDRMtWqKNAlg_D_qiIggy'
         };
 
-        // ===== УТИЛИТЫ =====
         function showError(msg) {
             const el = document.getElementById('auth-error');
             if (el) el.innerText = msg;
@@ -197,11 +227,11 @@
 
         function initSupabase() {
             if (CONFIG.SUPABASE_URL.includes('ВАШ_') || CONFIG.SUPABASE_URL === '') {
-                showError('⚠ Не вставлен SUPABASE_URL (строка ~CONFIG)');
+                showError('⚠ Не вставлен SUPABASE_URL');
                 return null;
             }
             if (!window.supabase) {
-                showError('⚠ supabase-js не загрузился — проверь интернет');
+                showError('⚠ supabase-js не загрузился');
                 return null;
             }
             try {
@@ -216,6 +246,7 @@
 
         const State = {
             user: null,
+            profile: null,
             currentChatId: null,
             currentChatData: null,
             peer: null,
@@ -225,7 +256,10 @@
             mediaRecorder: null,
             audioChunks: [],
             typingTimeout: null,
-            msgChannel: null
+            msgChannel: null,
+            allChats: [],
+            allMessages: [],
+            allUsers: []
         };
 
         // ===== AUTH =====
@@ -236,13 +270,31 @@
                     const { data: { session } } = await supabase.auth.getSession();
                     if (session) {
                         State.user = session.user;
+                        await this.loadProfile();
                         UI.showApp();
                     }
-                    supabase.auth.onAuthStateChange((event, session) => {
-                        if (event === 'SIGNED_IN') { State.user = session.user; UI.showApp(); }
-                        else if (event === 'SIGNED_OUT') { State.user = null; UI.showAuth(); }
+                    supabase.auth.onAuthStateChange(async (event, session) => {
+                        if (event === 'SIGNED_IN') {
+                            State.user = session.user;
+                            await this.loadProfile();
+                            UI.showApp();
+                        } else if (event === 'SIGNED_OUT') {
+                            State.user = null;
+                            State.profile = null;
+                            UI.showAuth();
+                        }
                     });
                 } catch (e) { showError('Auth init: ' + e.message); }
+            },
+            async loadProfile() {
+                if (!State.user) return;
+                const { data, error } = await supabase.from('profiles').select('*').eq('id', State.user.id).single();
+                if (!error && data) {
+                    State.profile = data;
+                    if (data.is_admin) {
+                        document.getElementById('admin-nav-btn').style.display = 'flex';
+                    }
+                }
             },
             async login() {
                 if (!supabase) { showError('Supabase не инициализирован'); return; }
@@ -262,7 +314,7 @@
                 try {
                     const { error } = await supabase.auth.signUp({ email, password });
                     if (error) showError(error.message);
-                    else showError('✓ Проверьте email или войдите');
+                    else showError('✓ Регистрация успешна. Войдите.');
                 } catch (e) { showError('Register: ' + e.message); }
             },
             async logout() {
@@ -287,10 +339,12 @@
                     if (window.Peer) {
                         State.peer = new Peer(State.user.id, { host: '0.peerjs.com', port: 443, secure: true, debug: 0 });
                         State.peer.on('call', call => Calls.handleIncomingCall(call));
-                    } else {
-                        console.warn('PeerJS не загружен');
                     }
                 } catch (e) { console.warn('PeerJS:', e); }
+            },
+            showChats() {
+                document.getElementById('admin-panel').style.display = 'none';
+                document.getElementById('app-screen').style.display = 'grid';
             },
             openChat(chatId, chatData) {
                 State.currentChatId = chatId;
@@ -309,11 +363,13 @@
                 document.getElementById('app-screen').classList.remove('mobile-chat-active');
                 State.currentChatId = null;
             },
-            showSettings() { alert('Настройки: меняй username/avatar через Supabase Table Editor'); },
+            showSettings() {
+                alert('Настройки:\nEmail: ' + (State.user?.email || '') + '\nAdmin: ' + (State.profile?.is_admin ? 'Да' : 'Нет'));
+            },
             toggleEmoji() { document.getElementById('emoji-panel').classList.toggle('active'); }
         };
 
-        // ===== Emoji панель =====
+        // ===== Emoji =====
         (function() {
             const emojis = ['😀','😂','🥰','😎','🤔','😭','😡','👍','👎','❤️','🔥','🎉','🙏','💯','✅','❌','👋','🤝','💪','🙌','😘','🤗','😴','👀','💀','⭐','💥','💬','📱','🎮'];
             const panel = document.getElementById('emoji-panel');
@@ -338,29 +394,42 @@
                     const { data: participants, error } = await supabase
                         .from('chat_participants').select('chat_id').eq('user_id', State.user.id);
                     if (error) throw error;
+                    
                     if (!participants || participants.length === 0) {
                         await this.createDemo();
                         return this.load();
                     }
+                    
                     const chatIds = participants.map(p => p.chat_id);
-                    const { data: chats } = await supabase
+                    const { data: chats, error: chatsErr } = await supabase
                         .from('chats').select('*').in('id', chatIds).order('created_at', { ascending: false });
-                    this.render(chats || []);
-                } catch (e) { console.error('ChatList:', e); }
+                    
+                    if (chatsErr) throw chatsErr;
+                    State.allChats = chats || [];
+                    this.render(State.allChats);
+                    console.log('Chats loaded:', State.allChats.length);
+                } catch (e) { 
+                    console.error('ChatList:', e);
+                    showError('Ошибка загрузки чатов: ' + e.message);
+                }
             },
             render(chats) {
                 const container = document.getElementById('chats-container');
                 container.innerHTML = '';
+                if (chats.length === 0) {
+                    container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text-secondary);">Нет чатов</div>';
+                    return;
+                }
                 chats.forEach(chat => {
                     const div = document.createElement('div');
                     div.className = 'chat-item';
                     div.id = 'chat-item-' + chat.id;
                     div.onclick = () => UI.openChat(chat.id, chat);
                     div.innerHTML = `
-                        <img src="${chat.avatar_url || 'https://via.placeholder.com/48/333/FFF?text=C'}" class="chat-avatar">
+                        <img src="${chat.avatar_url || 'https://via.placeholder.com/48/333/FFF?text=C'}" class="chat-avatar" onerror="this.src='https://via.placeholder.com/48/FF6B00/FFF?text=C'">
                         <div class="chat-info">
                             <div class="chat-name">${chat.title || 'Без названия'}</div>
-                            <div class="chat-preview"><span>Нажмите, чтобы открыть</span></div>
+                            <div class="chat-preview"><span>${chat.type === 'dm' ? 'Личный' : chat.type === 'group' ? 'Группа' : 'Канал'}</span></div>
                         </div>`;
                     container.appendChild(div);
                 });
@@ -375,10 +444,9 @@
                 } catch (e) { console.error('createDemo:', e); }
             },
             search(query) {
-                document.querySelectorAll('.chat-item').forEach(item => {
-                    const name = item.querySelector('.chat-name').innerText.toLowerCase();
-                    item.style.display = name.includes(query.toLowerCase()) ? 'flex' : 'none';
-                });
+                const q = query.toLowerCase();
+                const filtered = State.allChats.filter(c => (c.title || '').toLowerCase().includes(q));
+                this.render(filtered);
             }
         };
 
@@ -411,6 +479,7 @@
                         .subscribe();
                 } catch (e) {
                     container.innerHTML = '<div style="color:#FF3D00;">Ошибка загрузки</div>';
+                    console.error('Messages.load:', e);
                 }
             },
             render(msg) {
@@ -420,17 +489,18 @@
                 div.className = 'message ' + (isOut ? 'outgoing' : 'incoming');
                 div.id = 'msg-' + msg.id;
                 let content = msg.content || '';
-                if (msg.type === 'image') content = '<img src="' + msg.content + '" alt="img">';
+                if (msg.type === 'image') content = '<img src="' + msg.content + '" alt="img" onclick="window.open(this.src)">';
                 else if (msg.type === 'voice') content = '<audio controls src="' + msg.content + '"></audio>';
                 else if (msg.type === 'file') content = '<a href="' + msg.content + '" target="_blank" style="color:var(--accent)">📎 Файл</a>';
                 const replyHtml = msg.reply_to ? '<div class="msg-reply">↩ Ответ</div>' : '';
-                div.innerHTML = replyHtml +
+                const senderHtml = (!isOut && msg.profiles?.username) ? '<div class="msg-sender">' + msg.profiles.username + '</div>' : '';
+                div.innerHTML = senderHtml + replyHtml +
                     '<div class="msg-content">' + content + '</div>' +
                     '<div class="msg-meta"><span>' + new Date(msg.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) + '</span>' +
                     (isOut ? '<span class="msg-status">✓✓</span>' : '') +
                     (msg.is_edited ? '<span>(ред.)</span>' : '') + '</div>';
                 div.ondblclick = () => {
-                    if (isOut) {
+                    if (isOut || State.profile?.is_admin) {
                         if (confirm('Удалить? [Отмена] = Редактировать')) this.delete(msg.id);
                         else this.edit(msg.id);
                     }
@@ -485,7 +555,6 @@
             },
             setupTyping() {
                 const input = document.getElementById('message-input');
-                // Удаляем старые обработчики через клон
                 const newInput = input.cloneNode(true);
                 input.parentNode.replaceChild(newInput, input);
                 newInput.addEventListener('input', async () => {
@@ -625,13 +694,141 @@
             }
         };
 
-        // ===== ТОЧКА ВХОДА =====
+        // ===== ADMIN PANEL =====
+        const Admin = {
+            show() {
+                if (!State.profile?.is_admin) { alert('Нет доступа'); return; }
+                document.getElementById('admin-panel').style.display = 'block';
+                this.showTab('users');
+            },
+            hide() {
+                document.getElementById('admin-panel').style.display = 'none';
+            },
+            async showTab(tab) {
+                document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+                event.target.classList.add('active');
+                const content = document.getElementById('admin-content');
+                content.innerHTML = '<div style="text-align:center;padding:40px;">Загрузка...</div>';
+                
+                try {
+                    if (tab === 'users') {
+                        const { data: users } = await supabase.rpc('get_all_profiles');
+                        State.allUsers = users || [];
+                        this.renderUsers(users);
+                    } else if (tab === 'chats') {
+                        const { data: chats } = await supabase.rpc('get_all_chats');
+                        this.renderChats(chats);
+                    } else if (tab === 'messages') {
+                        const { data: msgs } = await supabase.rpc('get_all_messages');
+                        this.renderMessages(msgs);
+                    }
+                } catch (e) {
+                    content.innerHTML = '<div style="color:#FF3D00;">Ошибка: ' + e.message + '</div>';
+                }
+            },
+            renderUsers(users) {
+                const content = document.getElementById('admin-content');
+                if (!users || users.length === 0) {
+                    content.innerHTML = '<div style="text-align:center;padding:40px;">Нет пользователей</div>';
+                    return;
+                }
+                let html = '<table class="admin-table"><tr><th>Email</th><th>Username</th><th>Admin</th><th>Действия</th></tr>';
+                users.forEach(u => {
+                    html += `<tr>
+                        <td>${u.id === State.user.id ? '👤 Вы' : u.username || '—'}</td>
+                        <td>${u.username || '—'}</td>
+                        <td>${u.is_admin ? '👑 Да' : 'Нет'}</td>
+                        <td>
+                            ${!u.is_admin ? `<button class="admin-btn" onclick="App.Admin.makeAdmin('${u.id}')">Сделать админом</button>` : ''}
+                            ${u.id !== State.user.id ? `<button class="admin-btn danger" onclick="App.Admin.banUser('${u.id}')">Бан</button>` : ''}
+                        </td>
+                    </tr>`;
+                });
+                html += '</table>';
+                content.innerHTML = html;
+            },
+            renderChats(chats) {
+                const content = document.getElementById('admin-content');
+                if (!chats || chats.length === 0) {
+                    content.innerHTML = '<div style="text-align:center;padding:40px;">Нет чатов</div>';
+                    return;
+                }
+                let html = '<table class="admin-table"><tr><th>ID</th><th>Название</th><th>Тип</th><th>Создан</th><th>Действия</th></tr>';
+                chats.forEach(c => {
+                    html += `<tr>
+                        <td style="font-size:11px;">${c.id.substring(0,8)}...</td>
+                        <td>${c.title || '—'}</td>
+                        <td>${c.type}</td>
+                        <td>${new Date(c.created_at).toLocaleDateString()}</td>
+                        <td><button class="admin-btn danger" onclick="App.Admin.deleteChat('${c.id}')">Удалить</button></td>
+                    </tr>`;
+                });
+                html += '</table>';
+                content.innerHTML = html;
+            },
+            renderMessages(msgs) {
+                const content = document.getElementById('admin-content');
+                if (!msgs || msgs.length === 0) {
+                    content.innerHTML = '<div style="text-align:center;padding:40px;">Нет сообщений</div>';
+                    return;
+                }
+                let html = '<table class="admin-table"><tr><th>ID</th><th>Chat</th><th>Контент</th><th>Тип</th><th>Дата</th><th>Действия</th></tr>';
+                msgs.slice(0, 100).forEach(m => {
+                    const shortContent = (m.content || '').substring(0, 50);
+                    html += `<tr>
+                        <td style="font-size:11px;">${m.id.substring(0,8)}...</td>
+                        <td style="font-size:11px;">${m.chat_id.substring(0,8)}...</td>
+                        <td>${shortContent}</td>
+                        <td>${m.type}</td>
+                        <td>${new Date(m.created_at).toLocaleString()}</td>
+                        <td><button class="admin-btn danger" onclick="App.Admin.deleteMessage('${m.id}')">Удалить</button></td>
+                    </tr>`;
+                });
+                html += '</table>';
+                content.innerHTML = html;
+            },
+            async makeAdmin(userId) {
+                if (!confirm('Сделать пользователя администратором?')) return;
+                try {
+                    await supabase.from('profiles').update({ is_admin: true }).eq('id', userId);
+                    alert('✓ Пользователь стал админом');
+                    this.showTab('users');
+                } catch (e) { alert('Ошибка: ' + e.message); }
+            },
+            async banUser(userId) {
+                if (!confirm('Забанить пользователя?')) return;
+                try {
+                    await supabase.rpc('ban_user', { p_user_id: userId });
+                    alert('✓ Пользователь забанен');
+                    this.showTab('users');
+                } catch (e) { alert('Ошибка: ' + e.message); }
+            },
+            async deleteChat(chatId) {
+                if (!confirm('Удалить чат и все сообщения?')) return;
+                try {
+                    await supabase.from('messages').delete().eq('chat_id', chatId);
+                    await supabase.from('chat_participants').delete().eq('chat_id', chatId);
+                    await supabase.from('chats').delete().eq('id', chatId);
+                    alert('✓ Чат удалён');
+                    this.showTab('chats');
+                } catch (e) { alert('Ошибка: ' + e.message); }
+            },
+            async deleteMessage(msgId) {
+                if (!confirm('Удалить сообщение?')) return;
+                try {
+                    await supabase.from('messages').delete().eq('id', msgId);
+                    alert('✓ Сообщение удалено');
+                    this.showTab('messages');
+                } catch (e) { alert('Ошибка: ' + e.message); }
+            }
+        };
+
+        // ===== INIT =====
         document.getElementById('login-btn').addEventListener('click', () => Auth.login());
         document.getElementById('register-btn').addEventListener('click', () => Auth.register());
         Auth.init();
 
-        // Экспорт для onclick в HTML
-        window.App = { Auth, UI, ChatList, Messages, Calls };
+        window.App = { Auth, UI, ChatList, Messages, Calls, Admin };
     })();
     </script>
 </body>
