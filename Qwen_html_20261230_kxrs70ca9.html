@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NeonGram Messenger</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #0A0A0A;
+            --bg-secondary: #141414;
+            --bg-glass: rgba(20, 20, 20, 0.85);
+            --accent: #FF6B00;
+            --accent-glow: rgba(255, 107, 0, 0.4);
+            --text-primary: #FFFFFF;
+            --text-secondary: #A0A0A0;
+            --border: rgba(255, 107, 0, 0.2);
+            --radius: 16px;
+            --radius-sm: 12px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: var(--bg-primary); color: var(--text-primary); height: 100vh; overflow: hidden; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+
+        #auth-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; padding: 20px; background: radial-gradient(circle at center, #1a0f00 0%, var(--bg-primary) 70%); }
+        .auth-box { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px; width: 100%; max-width: 400px; box-shadow: 0 0 30px rgba(255, 107, 0, 0.1); }
+        .auth-box h2 { color: var(--accent); margin-bottom: 24px; text-align: center; text-transform: uppercase; letter-spacing: 2px; }
+        
+        input, textarea, button { width: 100%; padding: 12px 16px; margin-bottom: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary); font-size: 15px; transition: all 0.3s ease; }
+        input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+        button { background: var(--accent); color: #000; font-weight: bold; border: none; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; }
+        button:hover { box-shadow: 0 0 20px var(--accent-glow); transform: translateY(-1px); }
+        button.secondary { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+
+        #app-screen { display: none; height: 100vh; grid-template-columns: 80px 320px 1fr; }
+        .sidebar { background: var(--bg-secondary); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 20px 0; }
+        .nav-item { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; cursor: pointer; transition: 0.3s; color: var(--text-secondary); font-size: 20px; }
+        .nav-item:hover, .nav-item.active { background: rgba(255, 107, 0, 0.15); color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); }
+        .user-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--accent); margin-top: auto; cursor: pointer; border: 2px solid var(--bg-primary); }
+
+        .chat-list-panel { background: var(--bg-primary); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+        .search-bar { padding: 16px; border-bottom: 1px solid var(--border); }
+        .search-bar input { margin-bottom: 0; }
+        .chats-container { flex: 1; overflow-y: auto; }
+        .chat-item { display: flex; align-items: center; padding: 12px 16px; cursor: pointer; transition: 0.2s; border-left: 3px solid transparent; }
+        .chat-item:hover { background: rgba(255, 255, 255, 0.03); }
+        .chat-item.active { background: rgba(255, 107, 0, 0.08); border-left-color: var(--accent); }
+        .chat-avatar { width: 48px; height: 48px; border-radius: 50%; background: #333; margin-right: 12px; flex-shrink: 0; object-fit: cover; }
+        .chat-info { flex: 1; min-width: 0; }
+        .chat-name { font-weight: 600; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .chat-preview { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .chat-area { display: flex; flex-direction: column; background: var(--bg-primary); position: relative; }
+        .chat-header { padding: 12px 20px; background: var(--bg-glass); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+        .header-info { display: flex; align-items: center; }
+        .header-avatar { width: 40px; height: 40px; border-radius: 50%; margin-right: 12px; object-fit: cover; }
+        .header-status { font-size: 12px; color: var(--accent); }
+        .header-actions { display: flex; gap: 12px; }
+        .icon-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 8px; font-size: 18px; width: auto; margin: 0; }
+        .icon-btn:hover { color: var(--accent); }
+
+        .messages-container { flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+        .message { max-width: 70%; padding: 10px 14px; border-radius: var(--radius); position: relative; animation: fadeIn 0.3s ease; word-wrap: break-word; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .message.incoming { background: var(--bg-secondary); border: 1px solid var(--border); align-self: flex-start; border-bottom-left-radius: 4px; }
+        .message.outgoing { background: rgba(255, 107, 0, 0.15); border: 1px solid var(--accent); align-self: flex-end; border-bottom-right-radius: 4px; }
+        .msg-reply { background: rgba(0,0,0,0.3); border-left: 2px solid var(--accent); padding: 4px 8px; margin-bottom: 6px; font-size: 12px; color: var(--text-secondary); border-radius: 4px; }
+        .msg-content { font-size: 15px; line-height: 1.4; margin-bottom: 4px; }
+        .msg-content img { max-width: 100%; border-radius: 8px; margin-top: 8px; }
+        .msg-meta { display: flex; justify-content: flex-end; align-items: center; gap: 4px; font-size: 11px; color: var(--text-secondary); }
+        .msg-status { color: var(--accent); }
+
+        .input-area { padding: 16px; background: var(--bg-glass); backdrop-filter: blur(10px); border-top: 1px solid var(--border); display: flex; flex-direction: column; }
+        .reply-preview { background: rgba(255, 107, 0, 0.1); border-left: 3px solid var(--accent); padding: 8px 12px; margin-bottom: 8px; border-radius: 4px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+        .input-row { display: flex; align-items: flex-end; gap: 8px; }
+        .input-row textarea { flex: 1; margin-bottom: 0; resize: none; max-height: 120px; min-height: 44px; padding: 12px; }
+        .attach-btn { width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; margin-bottom: 0; }
+
+        .emoji-panel { display: none; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px; margin-bottom: 8px; flex-wrap: wrap; gap: 4px; max-height: 120px; overflow-y: auto; }
+        .emoji-panel.active { display: flex; }
+        .emoji-btn { background: none; border: none; cursor: pointer; font-size: 20px; padding: 4px; width: auto; margin: 0; }
+        .emoji-btn:hover { background: rgba(255, 107, 0, 0.2); border-radius: 6px; }
+
+        #call-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(20px); z-index: 1000; display: none; flex-direction: column; align-items: center; justify-content: center; }
+        .call-avatar { width: 120px; height: 120px; border-radius: 50%; border: 3px solid var(--accent); margin-bottom: 24px; box-shadow: 0 0 40px var(--accent-glow); }
+        .call-status { font-size: 18px; color: var(--text-secondary); margin-bottom: 40px; }
+        .call-actions { display: flex; gap: 32px; }
+        .call-btn { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; cursor: pointer; border: none; }
+        .call-btn.accept { background: #00C853; color: #fff; box-shadow: 0 0 20px rgba(0, 200, 83, 0.4); }
+        .call-btn.decline { background: #FF3D00; color: #fff; box-shadow: 0 0 20px rgba(255, 61, 0, 0.4); }
+
+        @media (max-width: 768px) {
+            #app-screen { grid-template-columns: 1fr; }
+            .sidebar { display: none; }
+            .chat-list-panel { display: flex; width: 100%; }
+            .chat-area { display: none; width: 100%; position: absolute; top: 0; left: 0; height: 100%; z-index: 10; }
+            #app-screen.mobile-chat-active .chat-list-panel { display: none; }
+            #app-screen.mobile-chat-active .chat-area { display: flex; }
+            .back-btn { display: block !important; }
+        }
+        .back-btn { display: none; }
+        .hidden { display: none !important; }
+        .typing-indicator { font-size: 12px; color: var(--accent); font-style: italic; height: 16px; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <div class="auth-box">
+            <h2>NeonGram</h2>
+            <input type="email" id="auth-email" placeholder="Email">
+            <input type="password" id="auth-password" placeholder="Пароль">
+            <button id="login-btn">Войти</button>
+            <button id="register-btn" class="secondary">Регистрация</button>
+            <p id="auth-error" style="color:#FF3D00;font-size:13px;text-align:center;margin-top:10px;min-height:18px;"></p>
+        </div>
+    </div>
+
+    <div id="app-screen">
+        <div class="sidebar">
+            <div class="nav-item active">💬</div>
+            <div class="nav-item" onclick="App.UI.showSettings()">⚙️</div>
+            <div class="user-avatar" id="current-user-avatar" onclick="App.Auth.logout()" title="Выйти"></div>
+        </div>
+        <div class="chat-list-panel">
+            <div class="search-bar"><input type="text" placeholder="Поиск чатов..." id="chat-search"></div>
+            <div class="chats-container" id="chats-container"></div>
+        </div>
+        <div class="chat-area">
+            <div class="chat-header">
+                <div class="header-info">
+                    <button class="icon-btn back-btn" onclick="App.UI.closeChat()">←</button>
+                    <img src="" class="header-avatar" id="chat-header-avatar">
+                    <div>
+                        <div class="chat-name" id="chat-header-name">Выберите чат</div>
+                        <div class="header-status" id="chat-header-status"></div>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="icon-btn" onclick="App.Calls.startCall('audio')">📞</button>
+                    <button class="icon-btn" onclick="App.Calls.startCall('video')">📹</button>
+                </div>
+            </div>
+            <div class="messages-container" id="messages-container"></div>
+            <div class="input-area">
+                <div id="reply-preview" class="reply-preview hidden">
+                    <span id="reply-text"></span>
+                    <button class="icon-btn" style="width:24px;height:24px;font-size:14px;" onclick="App.Messages.clearReply()">✕</button>
+                </div>
+                <div class="emoji-panel" id="emoji-panel"></div>
+                <div class="input-row">
+                    <button class="icon-btn attach-btn" onclick="document.getElementById('file-input').click()">📎</button>
+                    <input type="file" id="file-input" class="hidden" accept="image/*,audio/*,.pdf,.doc">
+                    <button class="icon-btn attach-btn" id="voice-btn">🎤</button>
+                    <textarea id="message-input" placeholder="Написать сообщение..." rows="1"></textarea>
+                    <button class="icon-btn attach-btn" onclick="App.UI.toggleEmoji()">😊</button>
+                    <button class="icon-btn attach-btn" style="color: var(--accent);" onclick="App.Messages.send()">➤</button>
+                </div>
+                <div class="typing-indicator" id="typing-indicator"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="call-overlay">
+        <img src="" class="call-avatar" id="call-avatar">
+        <h2 id="call-name">Имя</h2>
+        <div class="call-status" id="call-status-text">Входящий звонок...</div>
+        <video id="local-video" autoplay muted style="width: 200px; border-radius: 12px; display:none; margin-bottom: 20px;"></video>
+        <video id="remote-video" autoplay style="width: 100%; max-width: 600px; border-radius: 12px; display:none; margin-bottom: 20px; background: #000;"></video>
+        <div class="call-actions">
+            <button class="call-btn decline" onclick="App.Calls.endCall()">✕</button>
+            <button class="call-btn accept" id="call-accept-btn" onclick="App.Calls.acceptCall()">✓</button>
+        </div>
+    </div>
+
+    <!-- ВЕСЬ JS ОБЕРНУТ В IIFE — переменные не конфликтуют -->
+    <script>
+    (function() {
+        'use strict';
+
+        // ===== КОНФИГУРАЦИЯ =====
+        const CONFIG = {
+            SUPABASE_URL: 'https://mrvioauwvgyuuzzayegb.supabase.co',
+            SUPABASE_ANON_KEY: 'sb_publishable_bLwhJVF5O6YDRMtWqKNAlg_D_qiIggy'
+        };
+
+        // ===== УТИЛИТЫ =====
+        function showError(msg) {
+            const el = document.getElementById('auth-error');
+            if (el) el.innerText = msg;
+            console.error('[NeonGram]', msg);
+        }
+
+        function initSupabase() {
+            if (CONFIG.SUPABASE_URL.includes('ВАШ_') || CONFIG.SUPABASE_URL === '') {
+                showError('⚠ Не вставлен SUPABASE_URL (строка ~CONFIG)');
+                return null;
+            }
+            if (!window.supabase) {
+                showError('⚠ supabase-js не загрузился — проверь интернет');
+                return null;
+            }
+            try {
+                return window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+            } catch (e) {
+                showError('⚠ createClient: ' + e.message);
+                return null;
+            }
+        }
+
+        const supabase = initSupabase();
+
+        const State = {
+            user: null,
+            currentChatId: null,
+            currentChatData: null,
+            peer: null,
+            localStream: null,
+            currentCall: null,
+            replyTo: null,
+            mediaRecorder: null,
+            audioChunks: [],
+            typingTimeout: null,
+            msgChannel: null
+        };
+
+        // ===== AUTH =====
+        const Auth = {
+            async init() {
+                if (!supabase) return;
+                try {
+                    const { data: { session } } = await supabase.auth.getSession();
+                    if (session) {
+                        State.user = session.user;
+                        UI.showApp();
+                    }
+                    supabase.auth.onAuthStateChange((event, session) => {
+                        if (event === 'SIGNED_IN') { State.user = session.user; UI.showApp(); }
+                        else if (event === 'SIGNED_OUT') { State.user = null; UI.showAuth(); }
+                    });
+                } catch (e) { showError('Auth init: ' + e.message); }
+            },
+            async login() {
+                if (!supabase) { showError('Supabase не инициализирован'); return; }
+                const email = document.getElementById('auth-email').value.trim();
+                const password = document.getElementById('auth-password').value;
+                if (!email || !password) { showError('Введите email и пароль'); return; }
+                try {
+                    const { error } = await supabase.auth.signInWithPassword({ email, password });
+                    if (error) showError(error.message);
+                } catch (e) { showError('Login: ' + e.message); }
+            },
+            async register() {
+                if (!supabase) { showError('Supabase не инициализирован'); return; }
+                const email = document.getElementById('auth-email').value.trim();
+                const password = document.getElementById('auth-password').value;
+                if (!email || !password) { showError('Введите email и пароль'); return; }
+                try {
+                    const { error } = await supabase.auth.signUp({ email, password });
+                    if (error) showError(error.message);
+                    else showError('✓ Проверьте email или войдите');
+                } catch (e) { showError('Register: ' + e.message); }
+            },
+            async logout() {
+                if (!supabase) return;
+                if (!confirm('Выйти из аккаунта?')) return;
+                await supabase.auth.signOut();
+                location.reload();
+            }
+        };
+
+        // ===== UI =====
+        const UI = {
+            showAuth() {
+                document.getElementById('auth-screen').style.display = 'flex';
+                document.getElementById('app-screen').style.display = 'none';
+            },
+            showApp() {
+                document.getElementById('auth-screen').style.display = 'none';
+                document.getElementById('app-screen').style.display = 'grid';
+                ChatList.load();
+                try {
+                    if (window.Peer) {
+                        State.peer = new Peer(State.user.id, { host: '0.peerjs.com', port: 443, secure: true, debug: 0 });
+                        State.peer.on('call', call => Calls.handleIncomingCall(call));
+                    } else {
+                        console.warn('PeerJS не загружен');
+                    }
+                } catch (e) { console.warn('PeerJS:', e); }
+            },
+            openChat(chatId, chatData) {
+                State.currentChatId = chatId;
+                State.currentChatData = chatData;
+                document.getElementById('app-screen').classList.add('mobile-chat-active');
+                document.getElementById('chat-header-name').innerText = chatData.title || 'Чат';
+                document.getElementById('chat-header-avatar').src = chatData.avatar_url || 'https://via.placeholder.com/40/FF6B00/FFFFFF?text=C';
+                document.getElementById('chat-header-status').innerText = chatData.type === 'dm' ? 'онлайн' : chatData.type;
+                document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
+                const el = document.getElementById('chat-item-' + chatId);
+                if (el) el.classList.add('active');
+                Messages.load(chatId);
+                Messages.setupTyping();
+            },
+            closeChat() {
+                document.getElementById('app-screen').classList.remove('mobile-chat-active');
+                State.currentChatId = null;
+            },
+            showSettings() { alert('Настройки: меняй username/avatar через Supabase Table Editor'); },
+            toggleEmoji() { document.getElementById('emoji-panel').classList.toggle('active'); }
+        };
+
+        // ===== Emoji панель =====
+        (function() {
+            const emojis = ['😀','😂','🥰','😎','🤔','😭','😡','👍','👎','❤️','🔥','🎉','🙏','💯','✅','❌','👋','🤝','💪','🙌','😘','🤗','😴','👀','💀','⭐','💥','💬','📱','🎮'];
+            const panel = document.getElementById('emoji-panel');
+            emojis.forEach(e => {
+                const btn = document.createElement('button');
+                btn.className = 'emoji-btn';
+                btn.innerText = e;
+                btn.onclick = () => {
+                    const input = document.getElementById('message-input');
+                    input.value += e;
+                    input.focus();
+                };
+                panel.appendChild(btn);
+            });
+        })();
+
+        // ===== CHAT LIST =====
+        const ChatList = {
+            async load() {
+                if (!supabase || !State.user) return;
+                try {
+                    const { data: participants, error } = await supabase
+                        .from('chat_participants').select('chat_id').eq('user_id', State.user.id);
+                    if (error) throw error;
+                    if (!participants || participants.length === 0) {
+                        await this.createDemo();
+                        return this.load();
+                    }
+                    const chatIds = participants.map(p => p.chat_id);
+                    const { data: chats } = await supabase
+                        .from('chats').select('*').in('id', chatIds).order('created_at', { ascending: false });
+                    this.render(chats || []);
+                } catch (e) { console.error('ChatList:', e); }
+            },
+            render(chats) {
+                const container = document.getElementById('chats-container');
+                container.innerHTML = '';
+                chats.forEach(chat => {
+                    const div = document.createElement('div');
+                    div.className = 'chat-item';
+                    div.id = 'chat-item-' + chat.id;
+                    div.onclick = () => UI.openChat(chat.id, chat);
+                    div.innerHTML = `
+                        <img src="${chat.avatar_url || 'https://via.placeholder.com/48/333/FFF?text=C'}" class="chat-avatar">
+                        <div class="chat-info">
+                            <div class="chat-name">${chat.title || 'Без названия'}</div>
+                            <div class="chat-preview"><span>Нажмите, чтобы открыть</span></div>
+                        </div>`;
+                    container.appendChild(div);
+                });
+            },
+            async createDemo() {
+                try {
+                    const { data: chat, error } = await supabase
+                        .from('chats').insert({ type: 'dm', title: 'Поддержка NeonGram' }).select().single();
+                    if (!error && chat) {
+                        await supabase.from('chat_participants').insert({ chat_id: chat.id, user_id: State.user.id, role: 'member' });
+                    }
+                } catch (e) { console.error('createDemo:', e); }
+            },
+            search(query) {
+                document.querySelectorAll('.chat-item').forEach(item => {
+                    const name = item.querySelector('.chat-name').innerText.toLowerCase();
+                    item.style.display = name.includes(query.toLowerCase()) ? 'flex' : 'none';
+                });
+            }
+        };
+
+        document.getElementById('chat-search').addEventListener('input', (e) => ChatList.search(e.target.value));
+
+        // ===== MESSAGES =====
+        const Messages = {
+            async load(chatId) {
+                if (!supabase) return;
+                const container = document.getElementById('messages-container');
+                container.innerHTML = '<div style="text-align:center;color:var(--text-secondary);margin-top:20px;">Загрузка...</div>';
+                try {
+                    const { data: messages, error } = await supabase
+                        .from('messages').select('*, profiles(username, avatar_url)')
+                        .eq('chat_id', chatId).order('created_at', { ascending: true });
+                    if (error) throw error;
+                    container.innerHTML = '';
+                    (messages || []).forEach(msg => this.render(msg));
+                    container.scrollTop = container.scrollHeight;
+
+                    if (State.msgChannel) supabase.removeChannel(State.msgChannel);
+                    State.msgChannel = supabase.channel('chat:' + chatId)
+                        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'chat_id=eq.' + chatId }, payload => {
+                            this.render(payload.new);
+                            container.scrollTop = container.scrollHeight;
+                        })
+                        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: 'chat_id=eq.' + chatId }, payload => {
+                            this.updateMsg(payload.new);
+                        })
+                        .subscribe();
+                } catch (e) {
+                    container.innerHTML = '<div style="color:#FF3D00;">Ошибка загрузки</div>';
+                }
+            },
+            render(msg) {
+                const container = document.getElementById('messages-container');
+                const isOut = msg.sender_id === State.user.id;
+                const div = document.createElement('div');
+                div.className = 'message ' + (isOut ? 'outgoing' : 'incoming');
+                div.id = 'msg-' + msg.id;
+                let content = msg.content || '';
+                if (msg.type === 'image') content = '<img src="' + msg.content + '" alt="img">';
+                else if (msg.type === 'voice') content = '<audio controls src="' + msg.content + '"></audio>';
+                else if (msg.type === 'file') content = '<a href="' + msg.content + '" target="_blank" style="color:var(--accent)">📎 Файл</a>';
+                const replyHtml = msg.reply_to ? '<div class="msg-reply">↩ Ответ</div>' : '';
+                div.innerHTML = replyHtml +
+                    '<div class="msg-content">' + content + '</div>' +
+                    '<div class="msg-meta"><span>' + new Date(msg.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) + '</span>' +
+                    (isOut ? '<span class="msg-status">✓✓</span>' : '') +
+                    (msg.is_edited ? '<span>(ред.)</span>' : '') + '</div>';
+                div.ondblclick = () => {
+                    if (isOut) {
+                        if (confirm('Удалить? [Отмена] = Редактировать')) this.delete(msg.id);
+                        else this.edit(msg.id);
+                    }
+                };
+                container.appendChild(div);
+            },
+            updateMsg(msg) {
+                const el = document.getElementById('msg-' + msg.id);
+                if (el) {
+                    el.querySelector('.msg-content').innerText = msg.content;
+                    if (!el.querySelector('.edited-mark')) {
+                        el.querySelector('.msg-meta').insertAdjacentHTML('beforeend', ' <span class="edited-mark">(ред.)</span>');
+                    }
+                }
+            },
+            async send() {
+                if (!supabase) return;
+                const input = document.getElementById('message-input');
+                const text = input.value.trim();
+                if (!text) return;
+                try {
+                    const { error } = await supabase.from('messages').insert({
+                        chat_id: State.currentChatId,
+                        sender_id: State.user.id,
+                        content: text,
+                        type: 'text',
+                        reply_to: State.replyTo
+                    });
+                    if (error) throw error;
+                    input.value = '';
+                    this.clearReply();
+                } catch (e) { showError('Send: ' + e.message); }
+            },
+            async edit(msgId) {
+                const newText = prompt('Новый текст:');
+                if (newText && supabase) {
+                    try { await supabase.from('messages').update({ content: newText, is_edited: true }).eq('id', msgId); }
+                    catch (e) { console.error('Edit:', e); }
+                }
+            },
+            async delete(msgId) {
+                if (!supabase) return;
+                try {
+                    await supabase.from('messages').delete().eq('id', msgId);
+                    const el = document.getElementById('msg-' + msgId);
+                    if (el) el.remove();
+                } catch (e) { console.error('Delete:', e); }
+            },
+            clearReply() {
+                State.replyTo = null;
+                document.getElementById('reply-preview').classList.add('hidden');
+            },
+            setupTyping() {
+                const input = document.getElementById('message-input');
+                // Удаляем старые обработчики через клон
+                const newInput = input.cloneNode(true);
+                input.parentNode.replaceChild(newInput, input);
+                newInput.addEventListener('input', async () => {
+                    if (!supabase) return;
+                    try { await supabase.from('profiles').update({ typing_in_chat: State.currentChatId }).eq('id', State.user.id); } catch(e) {}
+                    clearTimeout(State.typingTimeout);
+                    State.typingTimeout = setTimeout(async () => {
+                        try { await supabase.from('profiles').update({ typing_in_chat: null }).eq('id', State.user.id); } catch(e) {}
+                    }, 2000);
+                });
+                newInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); Messages.send(); }
+                });
+            },
+            async handleFile(event) {
+                if (!supabase) return;
+                const file = event.target.files?.[0];
+                if (!file) return;
+                const ext = file.name.split('.').pop();
+                const path = State.user.id + '/' + Date.now() + '.' + ext;
+                try {
+                    const { error: upErr } = await supabase.storage.from('media').upload(path, file);
+                    if (upErr) { alert('Upload: ' + upErr.message); return; }
+                    const { data: { publicUrl } } = supabase.storage.from('media').getPublicUrl(path);
+                    const type = file.type.startsWith('image/') ? 'image' : (file.type.startsWith('audio/') ? 'voice' : 'file');
+                    const { error } = await supabase.from('messages').insert({
+                        chat_id: State.currentChatId, sender_id: State.user.id, content: publicUrl, type
+                    });
+                    if (error) throw error;
+                } catch (e) { alert('File: ' + e.message); }
+                event.target.value = '';
+            },
+            async startVoice() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    State.mediaRecorder = new MediaRecorder(stream);
+                    State.audioChunks = [];
+                    State.mediaRecorder.ondataavailable = e => State.audioChunks.push(e.data);
+                    State.mediaRecorder.onstop = async () => {
+                        const blob = new Blob(State.audioChunks, { type: 'audio/webm' });
+                        const file = new File([blob], 'voice_' + Date.now() + '.webm', { type: 'audio/webm' });
+                        const dt = new DataTransfer();
+                        dt.items.add(file);
+                        const fi = document.getElementById('file-input');
+                        fi.files = dt.files;
+                        this.handleFile({ target: fi });
+                        stream.getTracks().forEach(t => t.stop());
+                    };
+                    State.mediaRecorder.start();
+                    document.getElementById('voice-btn').style.color = '#FF3D00';
+                } catch (err) { alert('Микрофон: ' + err.message); }
+            },
+            stopVoice() {
+                if (State.mediaRecorder && State.mediaRecorder.state !== 'inactive') {
+                    State.mediaRecorder.stop();
+                    document.getElementById('voice-btn').style.color = 'var(--text-secondary)';
+                }
+            }
+        };
+
+        document.getElementById('file-input').addEventListener('change', (e) => Messages.handleFile(e));
+        document.getElementById('voice-btn').addEventListener('mousedown', () => Messages.startVoice());
+        document.getElementById('voice-btn').addEventListener('mouseup', () => Messages.stopVoice());
+        document.getElementById('voice-btn').addEventListener('touchstart', (e) => { e.preventDefault(); Messages.startVoice(); });
+        document.getElementById('voice-btn').addEventListener('touchend', (e) => { e.preventDefault(); Messages.stopVoice(); });
+
+        // ===== CALLS =====
+        const Calls = {
+            async startCall(type) {
+                if (!supabase || !State.currentChatId) { alert('Откройте чат'); return; }
+                try {
+                    const { data: parts } = await supabase.from('chat_participants').select('user_id').eq('chat_id', State.currentChatId);
+                    const receiver = parts?.find(p => p.user_id !== State.user.id)?.user_id;
+                    if (!receiver) return alert('Нет других участников');
+                    await supabase.from('calls').insert({
+                        chat_id: State.currentChatId, caller_id: State.user.id,
+                        receiver_id: receiver, status: 'ringing', room_id: State.user.id + '_' + receiver + '_' + Date.now()
+                    });
+                    this.showUI(State.currentChatData.title, State.currentChatData.avatar_url, false, type);
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' });
+                    State.localStream = stream;
+                    if (type === 'video') {
+                        document.getElementById('local-video').style.display = 'block';
+                        document.getElementById('local-video').srcObject = stream;
+                    }
+                    if (State.peer) {
+                        const call = State.peer.call(receiver, stream);
+                        call.on('stream', remote => {
+                            document.getElementById('remote-video').style.display = 'block';
+                            document.getElementById('remote-video').srcObject = remote;
+                        });
+                        call.on('close', () => this.endCall());
+                        State.currentCall = call;
+                    } else { alert('PeerJS не загружен'); this.endCall(); }
+                } catch (e) { alert('Call: ' + e.message); this.endCall(); }
+            },
+            handleIncomingCall(call) {
+                State.currentCall = call;
+                this.showUI('Входящий', null, true, 'audio');
+                call.on('stream', remote => {
+                    document.getElementById('remote-video').style.display = 'block';
+                    document.getElementById('remote-video').srcObject = remote;
+                });
+                call.on('close', () => this.endCall());
+            },
+            async acceptCall() {
+                document.getElementById('call-accept-btn').style.display = 'none';
+                document.getElementById('call-status-text').innerText = 'Звонок идет...';
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                    State.localStream = stream;
+                    document.getElementById('local-video').srcObject = stream;
+                    document.getElementById('local-video').style.display = 'block';
+                    State.currentCall.answer(stream);
+                } catch (e) { alert('Media: ' + e.message); }
+            },
+            endCall() {
+                if (State.currentCall) { try { State.currentCall.close(); } catch(e) {} }
+                if (State.localStream) { State.localStream.getTracks().forEach(t => t.stop()); }
+                document.getElementById('call-overlay').style.display = 'none';
+                document.getElementById('remote-video').style.display = 'none';
+                document.getElementById('local-video').style.display = 'none';
+                document.getElementById('call-accept-btn').style.display = 'flex';
+                if (supabase && State.currentChatId) {
+                    supabase.from('calls').update({ status: 'ended' }).eq('chat_id', State.currentChatId).eq('status', 'ringing');
+                }
+                State.currentCall = null;
+                State.localStream = null;
+            },
+            showUI(name, avatar, isIncoming, type) {
+                document.getElementById('call-overlay').style.display = 'flex';
+                document.getElementById('call-name').innerText = name || 'Звонок';
+                document.getElementById('call-avatar').src = avatar || 'https://via.placeholder.com/120/FF6B00/FFFFFF?text=C';
+                document.getElementById('call-status-text').innerText = isIncoming ? 'Входящий звонок...' : 'Вызов...';
+                document.getElementById('call-accept-btn').style.display = isIncoming ? 'flex' : 'none';
+                if (type === 'video') document.getElementById('local-video').style.display = 'block';
+            }
+        };
+
+        // ===== ТОЧКА ВХОДА =====
+        document.getElementById('login-btn').addEventListener('click', () => Auth.login());
+        document.getElementById('register-btn').addEventListener('click', () => Auth.register());
+        Auth.init();
+
+        // Экспорт для onclick в HTML
+        window.App = { Auth, UI, ChatList, Messages, Calls };
+    })();
+    </script>
+</body>
+</html>
